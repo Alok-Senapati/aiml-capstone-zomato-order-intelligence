@@ -1,11 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "aiml-capstone-zomato-order-intelligence"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dynamic = ["dependencies"]
+dependencies = [
+    # Data audit and modelling
+    "numpy==2.2.6",
+    "pandas==2.2.3",
+    "scipy==1.15.3",
+    "scikit-learn==1.6.1",
+    "imbalanced-learn==0.14.0",
+    "xgboost==3.0.2",
+    "shap==0.48.0",
+    "joblib==1.5.2",
+    "tabulate==0.9.0",
+    # Neural challenger and local support assistant
+    "torch @ https://download.pytorch.org/whl/cu128/torch-2.8.0%2Bcu128-cp312-cp312-win_amd64.whl ; sys_platform == \"win32\"",
+    "torch @ https://download.pytorch.org/whl/cpu/torch-2.8.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl ; sys_platform == \"linux\"",
+    "transformers==4.55.4",
+    "sentence-transformers==5.1.0",
+    "chromadb==1.0.20",
+    "rank-bm25==0.2.2",
+    "langchain-text-splitters==0.3.11",
+    # API and context-managed TestClient
+    "fastapi==0.115.12",
+    "starlette==0.46.2",
+    "pydantic==2.11.7",
+    "uvicorn==0.35.0",
+    "httpx==0.28.1",
+    # Development
+    "ruff==0.12.12",
+    "pandas-stubs~=2.2.3",
+]
 
-[tool.setuptools.dynamic]
-dependencies = { file = ["requirements.txt"] }
+[tool.setuptools]
+packages = []
 
 [tool.ruff]
 target-version = "py312"
