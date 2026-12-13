@@ -74,6 +74,11 @@ def summarize_orders(train: pd.DataFrame) -> str:
     numpy_means = (delivery[:, None, None] * group_mask).sum(axis=0) / group_mask.sum(axis=0)
     np.testing.assert_allclose(numpy_over_60, over_60.reindex(CITIES), atol=1e-6, rtol=0)
     np.testing.assert_allclose(numpy_means, pandas_means.to_numpy(), atol=1e-6, rtol=0)
+    max_difference = max(
+        np.max(abs(numpy_over_60 - over_60.reindex(CITIES).to_numpy())),
+        np.max(abs(numpy_means - pandas_means.to_numpy())),
+    )
+    print(f"Largest NumPy–pandas difference: {max_difference:.3g}")
     city_summary = over_60.reindex(CITIES).to_frame()
     city_summary["orders_over_60_pct_numpy"] = numpy_over_60
     city_summary["mean_delivery_min"] = merged.groupby("city")["delivery_time_min"].mean()
@@ -89,7 +94,7 @@ def summarize_orders(train: pd.DataFrame) -> str:
             "### NumPy mean delivery times in minutes",
             pd.DataFrame(numpy_means, index=CITIES, columns=WEATHER).to_markdown(floatfmt=".4f"),
             "The NumPy city percentages and city-by-weather means both agreed with pandas "
-            "within an absolute tolerance of 1e-6.",
+            f"within an absolute tolerance of 1e-6. The maximum difference was {max_difference:.3g}.",
         ]
     )
 

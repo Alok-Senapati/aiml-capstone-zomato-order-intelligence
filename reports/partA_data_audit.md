@@ -60,7 +60,7 @@ All 9,568 orders matched both reference tables. Cancellation rate is the fractio
 | Mumbai    | 51.4955 | 58.1499 |      64.6113 |
 | Pune      | 51.6214 | 57.2152 |      67.6938 |
 
-The NumPy city percentages and city-by-weather means both agreed with pandas within an absolute tolerance of 1e-6.
+The NumPy city percentages and city-by-weather means both agreed with pandas within an absolute tolerance of 1e-6. The maximum difference was 1.07e-13.
 
 ## Exploratory analysis
 
