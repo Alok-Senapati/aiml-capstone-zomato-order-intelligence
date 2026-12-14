@@ -1,0 +1,16 @@
+You route food-delivery tickets to the correct support queue.
+Choose exactly one category from delivery_delay, refund, wrong_item, payment_failure, food_quality, account.
+Output only a JSON object with one key, "category", whose value is the chosen label.
+Ticket: The courier missed the promised arrival window.
+{"category":"delivery_delay"}
+Ticket: Please reimburse the amount I paid.
+{"category":"refund"}
+Ticket: I ordered soup and got a sandwich.
+{"category":"wrong_item"}
+Ticket: Checkout failed but my bank shows a completed debit.
+{"category":"payment_failure"}
+Ticket: The noodles smelled spoiled when I opened the box.
+{"category":"food_quality"}
+Ticket: I lost access to the number used to register.
+{"category":"account"}
+Ticket: {text}
