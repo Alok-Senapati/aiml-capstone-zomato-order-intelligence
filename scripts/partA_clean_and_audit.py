@@ -328,7 +328,7 @@ def main() -> None:
     )
     train, test = flag_outliers(train, test)
     train_imputed, test_imputed = impute_train_test(train, test)
-    train.to_csv(DATA_DIRECTORY / "train.csv", index=False)
+    train.to_csv(DATA_DIRECTORY / "train.csv", index=False, lineterminator="\n")
     test.to_csv(DATA_DIRECTORY / "test.csv", index=False)
     train_imputed.to_csv(DATA_DIRECTORY / "train_imputed.csv", index=False)
     test_imputed.to_csv(DATA_DIRECTORY / "test_imputed.csv", index=False)

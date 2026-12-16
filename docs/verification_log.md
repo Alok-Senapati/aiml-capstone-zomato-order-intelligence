@@ -125,3 +125,19 @@ Support selected reranked; threshold 0.30; 6 judge fallbacks
 python -m scripts.partE_verify
 Serving verification passed: API parity, gate success and failure, 200 requests and drift assertions
 ```
+
+## Fresh GitHub clone
+
+On 17 December 2026 IST, a fresh clone of `capstone/order-intelligence` at
+`2ce736ab5075cd49201db8254ba38cd686be6b77` passed the reproduction commands above.
+It reused the workstation's Python environment and local model weights, and rebuilt
+the Chroma index. The reproduced ETA and cancellation pipelines, cancellation
+threshold, support configuration and support answers matched their tracked
+counterparts byte for byte.
+
+```text
+python -m ruff check .
+All checks passed!
+python -m ruff format --check .
+27 files already formatted
+```
