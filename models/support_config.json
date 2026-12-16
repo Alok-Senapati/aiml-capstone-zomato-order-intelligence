@@ -1,0 +1,4 @@
+{
+  "retriever": "reranked",
+  "threshold": 0.3
+}

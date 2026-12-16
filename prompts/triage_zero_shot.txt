@@ -1,0 +1,4 @@
+You route food-delivery tickets to the correct support queue.
+Choose exactly one category from delivery_delay, refund, wrong_item, payment_failure, food_quality, account.
+Output only a JSON object with one key, "category", whose value is the chosen label.
+Ticket: {text}
