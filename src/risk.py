@@ -6,6 +6,16 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
 
 def operating_point(target, scores, threshold):
+    """Measure classification quality and business cost at an inclusive score cutoff.
+
+    Args:
+        target (ArrayLike): Binary cancellation outcomes, one per order.
+        scores (np.ndarray): One cancellation probability per target row.
+        threshold (float): Minimum score that triggers intervention.
+
+    Returns:
+        Confusion counts, precision, recall, F1 and cost in INR per 1,000 orders.
+    """
     labels = scores >= threshold
     tn, fp, fn, tp = confusion_matrix(target, labels, labels=[0, 1]).ravel()
     precision, recall, f1, _ = precision_recall_fscore_support(
@@ -27,4 +37,10 @@ def operating_point(target, scores, threshold):
 
 
 def sweep(target, scores):
+    """Evaluate operating points at every hundredth from 0.05 through 0.95.
+
+    Args:
+        target (ArrayLike): Binary outcomes in evaluation order.
+        scores (np.ndarray): Cancellation probabilities aligned with the outcomes.
+    """
     return pd.DataFrame(operating_point(target, scores, value / 100) for value in range(5, 96))

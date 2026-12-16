@@ -18,10 +18,18 @@ ORDER_END = pd.Timestamp("2026-04-30 23:59")
 
 
 def load_orders() -> pd.DataFrame:
+    """Read raw orders while preserving the literal NA weather marker for the audit."""
     return pd.read_csv(ORDERS_DATASET, keep_default_na=False, na_values=[""])
 
 
 def parse_order_timestamps(values: pd.Series) -> pd.Series:
+    """Parse the two supported timestamp formats without guessing day/month order.
+
+    The returned series keeps the input index and represents invalid dates as NaT.
+
+    Args:
+        values (pd.Series): Strings in one of the supported source formats.
+    """
     values = values.astype("string").str.strip()
     day_first = values.str.contains("/", regex=False, na=False)
     parsed = pd.Series(pd.NaT, index=values.index, dtype="datetime64[ns]")
@@ -35,11 +43,28 @@ def parse_order_timestamps(values: pd.Series) -> pd.Series:
 
 
 def audit_row(step: str, df: pd.DataFrame) -> str:
+    """Format one Markdown row with order count and missing model-input cells.
+
+    Args:
+        step (str): Display label for the cleaning step.
+        df (pd.DataFrame): Orders at that step, including the audited input columns.
+    """
     missing = df[list(MISSING_COLUMNS)].isna().sum().sum()
     return f"| {step} | {len(df):,} | {missing:,} |"
 
 
 def clean_orders(df: pd.DataFrame) -> pd.DataFrame:
+    """Normalize and validate raw orders, then start the Markdown audit report.
+
+    Args:
+        df (pd.DataFrame): Raw orders with the source CSV column names.
+
+    Returns:
+        A cleaned copy that retains missing model inputs and unusual basket values.
+
+    Raises:
+        AssertionError: A cleaned-data invariant fails.
+    """
     rows = [audit_row("Raw input", df)]
 
     cleaned = df.drop_duplicates(keep="first").copy()
@@ -61,6 +86,7 @@ def clean_orders(df: pd.DataFrame) -> pd.DataFrame:
     cleaned["order_ts"] = parse_order_timestamps(cleaned["order_ts"])
     rows.append(audit_row("3. Correct data types", cleaned))
 
+    # Keep unknown distances so downstream pipelines can fit their own imputers.
     impossible = cleaned["items"].eq(0) | cleaned["distance_km"].lt(0)
     cleaned = cleaned.loc[~impossible.fillna(False)].copy()
     rows.append(audit_row("4. Remove impossible values", cleaned))
@@ -96,6 +122,12 @@ def clean_orders(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def flag_outliers(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Flag basket values outside training IQR fences in copies of both splits.
+
+    Args:
+        train (pd.DataFrame): Training orders used to calculate the fences.
+        test (pd.DataFrame): Held-out orders evaluated against those fences.
+    """
     q1, q3 = train["order_value_inr"].quantile([0.25, 0.75])
     iqr = q3 - q1
     lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
@@ -108,6 +140,15 @@ def flag_outliers(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame
 
 
 def impute_train_test(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Fill each split with training medians and the training weather mode.
+
+    Raises:
+        AssertionError: Either returned split still contains missing values.
+
+    Args:
+        train (pd.DataFrame): Training orders used to learn replacement values.
+        test (pd.DataFrame): Held-out orders filled with the training values.
+    """
     fills = train[list(NUMERIC_IMPUTATION_COLUMNS)].median().to_dict()
     fills["weather"] = train["weather"].mode().iat[0]
     train_imputed = train.fillna(fills)

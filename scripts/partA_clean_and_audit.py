@@ -33,6 +33,11 @@ WEATHER = ("clear", "rain", "heavy_rain")
 
 
 def summarize_orders(train: pd.DataFrame) -> str:
+    """Join reference tables and cross-check city and weather aggregates with NumPy.
+
+    Args:
+        train (pd.DataFrame): Imputed training orders with keys for both reference tables.
+    """
     restaurants = pd.read_csv(DATA_DIRECTORY / "restaurants.csv")
     customers = pd.read_csv(DATA_DIRECTORY / "customers.csv").drop(columns="city")
     merged = train.merge(
@@ -70,6 +75,7 @@ def summarize_orders(train: pd.DataFrame) -> str:
     city_mask = train["city"].to_numpy()[:, None] == np.array(CITIES)
     weather_mask = train["weather"].to_numpy()[:, None] == np.array(WEATHER)
     numpy_over_60 = 100 * (city_mask & (delivery[:, None] > 60)).sum(axis=0) / city_mask.sum(axis=0)
+    # Broadcast order membership across all city and weather combinations.
     group_mask = city_mask[:, :, None] & weather_mask[:, None, :]
     numpy_means = (delivery[:, None, None] * group_mask).sum(axis=0) / group_mask.sum(axis=0)
     np.testing.assert_allclose(numpy_over_60, over_60.reindex(CITIES), atol=1e-6, rtol=0)
@@ -100,6 +106,12 @@ def summarize_orders(train: pd.DataFrame) -> str:
 
 
 def exploratory_analysis(raw: pd.DataFrame, train: pd.DataFrame) -> str:
+    """Describe source defects and report training-only skewness and correlations.
+
+    Args:
+        raw (pd.DataFrame): Source orders before cleaning.
+        train (pd.DataFrame): Imputed training orders for skewness and correlation estimates.
+    """
     columns = ["delivery_time_min", "order_value_inr"]
     skewness = pd.DataFrame(
         {"Original skewness": train[columns].skew(), "Log skewness": np.log(train[columns]).skew()}
@@ -176,10 +188,10 @@ def exploratory_analysis(raw: pd.DataFrame, train: pd.DataFrame) -> str:
 
 
 def hypothesis_tests(train: pd.DataFrame) -> str:
-    """
+    """Select tests based on normality checks and report training-set inferences.
 
-    :param train:
-    :return:
+    Args:
+        train (pd.DataFrame): Imputed training orders used for statistical tests.
     """
     deliveries = train.groupby("weather")["delivery_time_min"]
     clear = deliveries.get_group("clear").sample(n=500, random_state=SEED)
@@ -308,6 +320,7 @@ def hypothesis_tests(train: pd.DataFrame) -> str:
 
 
 def main() -> None:
+    """Clean the source orders, export both stratified splits and write the audit."""
     raw = load_orders()
     cleaned = clean_orders(raw)
     train, test = train_test_split(

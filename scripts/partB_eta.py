@@ -25,6 +25,7 @@ SCORE = "neg_root_mean_squared_error"
 
 
 def main():
+    """Compare ETA pipelines on training folds, then save and evaluate the selected model."""
     train, test = split()
     fit, val = train_test_split(train, test_size=0.2, random_state=42)
     y, y_val, y_test = fit[TARGET], val[TARGET], test[TARGET]
@@ -114,6 +115,7 @@ def main():
 
     xgb = fitted["XGBoost"]
     config = xgb["model"].get_params()
+    # This fixed validation set supports early stopping outside the CV search.
     config.update(n_estimators=800, early_stopping_rounds=20)
     early = XGBRegressor(**config).fit(
         xgb[:-1].transform(fit), y, eval_set=[(xgb[:-1].transform(val), y_val)], verbose=False
@@ -161,6 +163,11 @@ def main():
     comparison["Distance band"] = band.astype(object).fillna("Distance missing")
 
     def segments(key):
+        """Aggregate held-out errors and residual spread for each value of a segment key.
+
+        Args:
+            key (str): Column used to group held-out orders.
+        """
         return (
             comparison.groupby(key)
             .agg(

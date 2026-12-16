@@ -1,4 +1,8 @@
-"""Order-time features shared by training and serving."""
+"""Build order-time features shared by training and serving.
+
+The saved pipelines retain training restaurant frequencies and fitted
+preprocessing. Inference supplies the same raw schema used during training.
+"""
 
 from functools import lru_cache
 
@@ -54,14 +58,24 @@ LEAKAGE = """| Column | Decision at order time |
 
 @lru_cache(maxsize=1)
 def restaurants():
+    """Load the restaurant catalog once per process, indexed by restaurant ID."""
     return pd.read_csv("data/restaurants.csv").set_index("restaurant_id")
 
 
 def build_features(df, freq_counts):
-    """Derive features using only the order request and fixed catalog/counts."""
+    """Derive features from order inputs and fixed restaurant data.
+
+    Args:
+        df (pd.DataFrame): Orders containing the raw columns in INPUTS.
+        freq_counts (dict[int, int]): Training order counts keyed by restaurant ID.
+
+    Returns:
+        pd.DataFrame: Raw inputs and derived features, indexed like the input orders.
+    """
     result = df[INPUTS].join(restaurants(), on="restaurant_id")
     result["hour"] = pd.to_datetime(result["order_ts"]).dt.hour
     result["peak"] = result["hour"].between(19, 21).astype(int)
+    # Cyclic coordinates keep the hours on either side of midnight close together.
     result["hour_sin"] = np.sin(result["hour"] * np.pi / 12)
     result["hour_cos"] = np.cos(result["hour"] * np.pi / 12)
     result["restaurant_frequency"] = result["restaurant_id"].map(freq_counts).fillna(0)
@@ -75,7 +89,13 @@ def build_features(df, freq_counts):
 
 
 def preprocessing(train, linear=True):
-    """Create unfitted preprocessing steps for a model pipeline."""
+    """Create unfitted preprocessing steps for a model pipeline.
+
+    Args:
+        train (pd.DataFrame): Training orders used to capture restaurant frequencies.
+        linear (bool): Drop the first category in each encoded group for linear models.
+    """
+    # Persist training frequencies with the feature step so serving uses the same counts.
     counts = train["restaurant_id"].value_counts().to_dict()
     numeric = Pipeline(
         [

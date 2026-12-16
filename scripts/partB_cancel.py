@@ -23,6 +23,7 @@ from src.risk import operating_point, sweep
 
 
 def main():
+    """Compare cancellation candidates, choose a cost threshold and save model evidence."""
     train, test = split()
     y, actual = train["cancelled"], test["cancelled"]
     leaky = ["refund_issued", "delivery_time_min"]
@@ -81,6 +82,7 @@ def main():
     gap = winner["average_precision"] - ranking.iloc[1]["average_precision"]
     near_tie = "within" if gap < winner["AP_SD"] else "outside"
     selected = models[winner["model"]]
+    # Choose the cutoff on scores from folds that did not train on those orders.
     oof = cross_val_predict(selected, train, y, cv=folds, method="predict_proba")[:, 1]
     costs = sweep(y, oof)
     threshold = float(costs.loc[costs["cost_per_1000"].idxmin(), "threshold"])
