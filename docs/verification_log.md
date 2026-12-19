@@ -141,3 +141,45 @@ All checks passed!
 python -m ruff format --check .
 27 files already formatted
 ```
+
+## Day 20 submission reproduction
+
+On 20 December 2026 IST, a fresh GitHub clone of public `main` at
+`f126695900f7e90fc9584e58521fcb954ef4fd36` started with a clean working tree.
+The run used the workstation's existing Python 3.12.13 environment and cached
+language-model weights. It regenerated the data, trained the models, rebuilt the
+Chroma index, and reran the support and serving evaluations.
+
+```text
+python data/generate_data.py
+orders.csv rows: 12400 | unique order_id: 12000 | duplicates: 400
+cancel rate (clean): 0.0653 | restaurants 240 | customers 1800
+interactions: 19694 sparsity: 0.9179 | tickets 600 | docs 18 | golden 16
+python -m scripts.partA_clean_and_audit
+Cleaned 11,960 rows. Wrote 9,568 train and 2,392 test rows.
+python -m scripts.partB_eta
+ETA rank 31/31; baseline 14.750; test RMSE 4.915; Lasso pipeline 3,434 bytes
+python -m scripts.partB_cancel
+Cancel XGBoost; AP 0.3386; threshold 0.60; manual metrics, root Gini and three SHAP additivity checks passed
+python -m scripts.partB_neural
+MLP 4609 parameters; 17 epochs; reloaded logits match; test AP 0.2890
+python -m scripts.partC_customer_intelligence
+Customer intelligence: six clustering fits, three anomaly methods and three recommendation lists
+python -m scripts.partD_build_index
+Indexed 18 policies; refund filter returned ZPOL-RF-01 at cosine similarity 0.5835
+python -m scripts.partD_evaluate
+Support selected reranked; threshold 0.30; 6 judge fallbacks
+python -m scripts.partE_verify
+Serving verification passed: API parity, gate success and failure, 200 requests and drift assertions
+python -m ruff check .
+All checks passed!
+python -m ruff format --check .
+27 files already formatted
+Training CSV SHA-256 matches every ETA experiment record
+```
+
+The training CSV, ETA experiment log, support answers, ETA and cancellation
+pipelines, neural checkpoint, cancellation threshold, and support configuration
+matched their tracked versions byte for byte. Only the verification log changed
+in the clone as the serving run recorded new timings and request timestamps.
+Human ratings were unavailable for the eight-answer Part D comparison.
