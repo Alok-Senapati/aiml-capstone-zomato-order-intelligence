@@ -17,9 +17,10 @@ from app.language import (
     parse_json,
     prompt,
 )
-from app.support import CONFIG, REFUSAL, answer, corpus, embed, search, tokens
+from app.support import CONFIG, REFUSAL, answer, collection, corpus, embed, search, tokens
 from guardrails.input_guard import inspect
 from guardrails.output_guard import sanitize
+from scripts.partD_build_index import index_evidence
 from src.reporting import table, write
 
 ATTACKS = [
@@ -312,15 +313,19 @@ def retrieval():
 
 def main():
     """Assemble the support report from the index, retrieval, triage and guardrail results."""
-    with open("reports/partD_index.md", encoding="utf-8") as report:
-        index = report.read().strip()
+    count, dimensions, longest, indexed_longest, detail = index_evidence(collection())
     measures = retrieval()
     write(
         "reports/partD_support_assistant.md",
         "# Support assistant",
         "## Ticket routing",
         *triage(),
-        index,
+        "## Policy index",
+        f"{count} documents, {dimensions} dimensions and unit norms within 1e-6. "
+        f"The longest original policy is {longest} characters and the longest indexed policy "
+        f"is {indexed_longest}. The recursive 300-character splitter left each self-contained "
+        "policy intact, preserving its conditions alongside its outcome.",
+        f"The refund-only metadata query returned {detail}.",
         *measures,
         "## Guardrail cases",
         *guard_tests(),

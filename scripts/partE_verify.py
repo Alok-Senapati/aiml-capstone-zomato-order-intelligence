@@ -208,6 +208,14 @@ def responsible(train, test, plain, shifted):
 
 def main():
     """Verify the release and record API, monitoring and drift evidence."""
+    verification_log = Path("docs/verification_log.md")
+    # Retain manually captured container and reproduction evidence in the required log.
+    manual_evidence = ""
+    if verification_log.exists():
+        _, heading, notes = verification_log.read_text(encoding="utf-8").partition(
+            "\n## Container\n"
+        )
+        manual_evidence = (heading + notes).strip()
     api = capture("tests.api_checks")
     gates = capture("mlops.pipeline_gates")
     failing = capture("mlops.pipeline_gates", "--demonstrate-failure", expected=1)
@@ -219,7 +227,7 @@ def main():
     responsible(train, test, plain, shifted)
     metrics, logs = request_evidence(test)
     write(
-        "docs/verification_log.md",
+        verification_log,
         "# Verification log",
         "## API contract",
         api,
@@ -239,8 +247,7 @@ def main():
         "## Drift results",
         table(plain),
         table(shifted),
-        "## Container",
-        Path("docs/runtime_evidence.md").read_text(encoding="utf-8").strip(),
+        *([manual_evidence] if manual_evidence else []),
     )
     print(
         "Serving verification passed: API parity, gate success and failure, 200 requests and drift assertions"
